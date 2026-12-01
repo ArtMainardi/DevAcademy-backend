@@ -95,7 +95,7 @@ public class SecurityConfig {
         );
 
         configuration.setAllowedHeaders(
-                List.of("Authorization", "Content-Type")
+                List.of("Authorization", "Content-Type", "X-User-Id")
         );
 
         configuration.setExposedHeaders(
