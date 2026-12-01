@@ -1,6 +1,5 @@
 package com.example.trabalho.user.api;
 
-import com.example.trabalho.user.model.User;
 import com.example.trabalho.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -22,6 +21,7 @@ public class UserAuthenticationProviderImpl
 
         return userRepository.findByEmail(email)
                 .map(user -> new UserAuthenticationData(
+                        user.getId(),
                         user.getEmail(),
                         user.getPassword(),
                         Boolean.TRUE.equals(user.getActive()),

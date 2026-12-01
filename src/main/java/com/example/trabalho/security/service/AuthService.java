@@ -1,6 +1,8 @@
 package com.example.trabalho.security.service;
 
 import com.example.trabalho.security.jwt.JwtService;
+import com.example.trabalho.user.api.UserAuthenticationData;
+import com.example.trabalho.user.api.UserAuthenticationProvider;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,15 +18,12 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final UserAuthenticationProvider userAuthenticationProvider;
 
     /**
-     * Realiza a autenticação do usuário e gera um token JWT.
-     *
-     * @param email email utilizado para autenticação
-     * @param senha senha informada pelo usuário
-     * @return token JWT gerado
+     * Autentica o usuário e retorna seu ID numérico junto com o token JWT.
      */
-    public String autenticar(String email, String senha) {
+    public AuthResult autenticar(String email, String senha) {
 
         Authentication authentication =
                 authenticationManager.authenticate(
@@ -37,13 +36,25 @@ public class AuthService {
         UserDetails userDetails =
                 (UserDetails) authentication.getPrincipal();
 
-        return jwtService.generateToken(userDetails);
+        UserAuthenticationData userData =
+                userAuthenticationProvider.findByEmail(
+                        userDetails.getUsername()
+                ).orElseThrow(() ->
+                        new IllegalStateException(
+                                "Usuário autenticado não foi encontrado."
+                        )
+                );
+
+        String token = jwtService.generateToken(userDetails);
+
+        return new AuthResult(
+                userData.getId(),
+                token
+        );
     }
 
     /**
-     * Retorna o tempo de validade do token JWT.
-     *
-     * @return tempo de validade em milissegundos
+     * Retorna o tempo de validade do token JWT, em milissegundos.
      */
     public long getExpiration() {
         return jwtService.getExpiration();

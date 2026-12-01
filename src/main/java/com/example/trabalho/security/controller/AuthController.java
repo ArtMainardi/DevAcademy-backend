@@ -2,6 +2,7 @@ package com.example.trabalho.security.controller;
 
 import com.example.trabalho.security.dto.AuthResponseDTO;
 import com.example.trabalho.security.dto.LoginRequestDTO;
+import com.example.trabalho.security.service.AuthResult;
 import com.example.trabalho.security.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -20,33 +21,26 @@ public class AuthController {
 
     private final AuthService authService;
 
-    /**
-     * Realiza a autenticação do usuário.
-     *
-     * Recebe email e senha, solicita a autenticação
-     * ao AuthService e retorna o token JWT.
-     */
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDTO> login(
             @Valid @RequestBody LoginRequestDTO request) {
 
-        String token = authService.autenticar(
+        AuthResult authResult = authService.autenticar(
                 request.getEmail(),
                 request.getSenha()
         );
 
         AuthResponseDTO response = new AuthResponseDTO(
+                authResult.userId(),
                 "Autenticação realizada com sucesso!",
-                token,
-                "Bearer"
+                authResult.token(),
+                "Bearer",
+                authService.getExpiration()
         );
 
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Trata falhas de autenticação.
-     */
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ProblemDetail> handleAuthenticationException(
             AuthenticationException exception) {

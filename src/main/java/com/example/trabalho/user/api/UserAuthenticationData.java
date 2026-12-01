@@ -8,6 +8,7 @@ import java.util.Collection;
 @Getter
 @AllArgsConstructor
 public class UserAuthenticationData {
+    private Long id;
 
     private String email;
 
