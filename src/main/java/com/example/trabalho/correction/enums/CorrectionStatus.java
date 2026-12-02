@@ -1,4 +1,4 @@
-package com.example.trabalho.correction;
+package com.example.trabalho.correction.enums;
 
 public enum CorrectionStatus {
     PENDENTE,
