@@ -82,28 +82,39 @@ public class SecurityConfig {
         return http.build();
     }
 
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:28085")
-        );
+        configuration.setAllowedOrigins(List.of(
+                "https://artmainardi.github.io",
+                "http://localhost:28085",
+                "http://localhost:5500",
+                "http://127.0.0.1:5500"
+        ));
 
-        configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-        );
+        configuration.setAllowedMethods(List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+        ));
 
-        configuration.setAllowedHeaders(
-                List.of("Authorization", "Content-Type", "X-User-Id")
-        );
+        configuration.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "X-User-Id"
+        ));
 
-        configuration.setExposedHeaders(
-                List.of("Authorization")
-        );
+        configuration.setExposedHeaders(List.of(
+                "Authorization"
+        ));
 
-        // O front-end usa JWT no cabeçalho, não cookies de sessão.
         configuration.setAllowCredentials(false);
+        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
