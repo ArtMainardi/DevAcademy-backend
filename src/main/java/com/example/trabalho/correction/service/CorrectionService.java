@@ -9,6 +9,8 @@ import com.example.trabalho.correction.model.CorrectionHistory;
 import com.example.trabalho.correction.model.CorrectionRequest;
 import com.example.trabalho.correction.repository.CorrectionHistoryRepository;
 import com.example.trabalho.correction.repository.CorrectionRequestRepository;
+import com.example.trabalho.notification.model.NotificationType;
+import com.example.trabalho.notification.service.NotificationService;
 import com.example.trabalho.user.model.User;
 import com.example.trabalho.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +43,7 @@ public class CorrectionService {
     private final CorrectionHistoryRepository historyRepository;
     private final ContentRepository contentRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public CorrectionRequestResponseDTO create(Long contentId, String requesterEmail, String description) {
@@ -63,6 +66,13 @@ public class CorrectionService {
         request.setUpdatedAt(request.getCreatedAt());
         request = requestRepository.save(request);
         recordHistory(request, null, CorrectionStatus.PENDENTE, requester, "Solicitação criada.");
+        notificationService.createNotification(
+                content.getOwner(),
+                "Nova solicitação de correção",
+                requester.getName() + " solicitou uma correção em \"" + content.getTitle() + "\".",
+                NotificationType.CORRECTION_REQUEST,
+                "CORRECTION_REQUEST",
+                request.getId());
         return toRequestDTO(request);
     }
 
@@ -154,6 +164,15 @@ public class CorrectionService {
         request.setUpdatedAt(LocalDateTime.now());
         requestRepository.save(request);
         recordHistory(request, previous, target, actor, note);
+        if (!request.getRequester().getId().equals(actor.getId())) {
+            notificationService.createNotification(
+                    request.getRequester(),
+                    "Atualização na solicitação de correção",
+                    "Sua solicitação em \"" + request.getContent().getTitle() + "\" agora está: " + target.name() + ".",
+                    NotificationType.CORRECTION_UPDATE,
+                    "CORRECTION_REQUEST",
+                    request.getId());
+        }
         return toRequestDTO(request);
     }
 
@@ -196,6 +215,7 @@ public class CorrectionService {
         return new CorrectionRequestResponseDTO(
                 request.getId(), request.getContent().getId(),
                 request.getContent().getOwner().getId(), request.getRequester().getId(),
+                request.getRequester().getName(), request.getContent().getTitle(),
                 request.getDescription(), request.getStatus(),
                 request.getCreatedAt(), request.getUpdatedAt());
     }
@@ -204,6 +224,6 @@ public class CorrectionService {
         return new CorrectionHistoryResponseDTO(
                 history.getId(), history.getCorrectionRequest().getId(),
                 history.getPreviousStatus(), history.getNewStatus(),
-                history.getActor().getId(), history.getChangedAt(), history.getNote());
+                history.getActor().getId(), history.getActor().getName(), history.getChangedAt(), history.getNote());
     }
 }

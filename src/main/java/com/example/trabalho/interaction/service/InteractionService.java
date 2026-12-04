@@ -9,6 +9,8 @@ import com.example.trabalho.interaction.module.Like;
 import com.example.trabalho.interaction.repository.CommentRepository;
 import com.example.trabalho.interaction.repository.ContentRatingRepository;
 import com.example.trabalho.interaction.repository.LikeRepository;
+import com.example.trabalho.notification.model.NotificationType;
+import com.example.trabalho.notification.service.NotificationService;
 import com.example.trabalho.user.model.User;
 import com.example.trabalho.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class InteractionService {
     private final LikeRepository likeRepository;
     private final CommentRepository commentRepository;
     private final ContentRatingRepository contentRatingRepository;
+    private final NotificationService notificationService;
 
     // =====================================================
     // CURTIDAS
@@ -53,7 +56,11 @@ public class InteractionService {
                 .content(content)
                 .build();
 
-        return likeRepository.save(like);
+        Like saved = likeRepository.save(like);
+        notifyOwner(user, content, "Nova curtida",
+                user.getName() + " curtiu \"" + content.getTitle() + "\".",
+                NotificationType.LIKE);
+        return saved;
     }
 
     // Remover curtida
@@ -111,7 +118,11 @@ public class InteractionService {
                 .content(content)
                 .build();
 
-        return commentRepository.save(comment);
+        Comment saved = commentRepository.save(comment);
+        notifyOwner(user, content, "Novo comentário",
+                user.getName() + " comentou em \"" + content.getTitle() + "\".",
+                NotificationType.COMMENT);
+        return saved;
     }
 
     // Atualizar comentário
@@ -281,6 +292,16 @@ public class InteractionService {
     // =====================================================
     // VALIDAÇÕES E MÉTODOS AUXILIARES
     // =====================================================
+
+    private void notifyOwner(User actor, Content content, String title,
+                             String message, NotificationType type) {
+        if (content.getOwner() == null || content.getOwner().getId().equals(actor.getId())) {
+            return;
+        }
+        notificationService.createNotification(
+                content.getOwner(), title, message, type,
+                "PUBLICATION", content.getId());
+    }
 
     private User findUser(Long userId) {
         return userRepository.findById(userId)

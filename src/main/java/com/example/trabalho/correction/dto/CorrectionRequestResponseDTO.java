@@ -9,6 +9,8 @@ public record CorrectionRequestResponseDTO(
         Long contentId,
         Long ownerId,
         Long requesterId,
+        String requesterName,
+        String contentTitle,
         String description,
         CorrectionStatus status,
         LocalDateTime createdAt,

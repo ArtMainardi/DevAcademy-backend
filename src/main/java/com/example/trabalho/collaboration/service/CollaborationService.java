@@ -9,6 +9,8 @@ import com.example.trabalho.collaboration.repository.CollaborationInviteReposito
 import com.example.trabalho.collaboration.repository.ContentCollaboratorRepository;
 import com.example.trabalho.content.model.Content;
 import com.example.trabalho.content.repository.ContentRepository;
+import com.example.trabalho.notification.model.NotificationType;
+import com.example.trabalho.notification.service.NotificationService;
 import com.example.trabalho.user.model.User;
 import com.example.trabalho.user.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -27,6 +29,7 @@ public class CollaborationService {
     private final ContentCollaboratorRepository collaboratorRepository;
     private final ContentRepository contentRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public InviteResponseDTO sendInvite(Long contentId, Long senderId, Long recipientId) {
@@ -70,6 +73,14 @@ public class CollaborationService {
                 .build();
 
         CollaborationInvite savedInvite = inviteRepository.save(invite);
+
+        notificationService.createNotification(
+                recipient,
+                "Convite de colaboração",
+                sender.getName() + " convidou você para colaborar em \"" + content.getTitle() + "\".",
+                NotificationType.COLLABORATION_INVITE,
+                "COLLABORATION_INVITE",
+                savedInvite.getId());
 
         return InviteResponseDTO.fromEntity(savedInvite);
     }
@@ -120,6 +131,8 @@ public class CollaborationService {
 
         collaboratorRepository.save(collaborator);
 
+        notifyInviteResponse(savedInvite, "aceitou");
+
         return InviteResponseDTO.fromEntity(savedInvite);
     }
 
@@ -137,6 +150,8 @@ public class CollaborationService {
         invite.reject();
 
         CollaborationInvite savedInvite = inviteRepository.save(invite);
+
+        notifyInviteResponse(savedInvite, "recusou");
 
         return InviteResponseDTO.fromEntity(savedInvite);
     }
@@ -190,5 +205,16 @@ public class CollaborationService {
 
         collaborator.setActive(false);
         collaboratorRepository.save(collaborator);
+    }
+
+    private void notifyInviteResponse(CollaborationInvite invite, String verb) {
+        notificationService.createNotification(
+                invite.getSender(),
+                "Resposta ao convite",
+                invite.getRecipient().getName() + " " + verb + " o convite para colaborar em \""
+                        + invite.getContent().getTitle() + "\".",
+                NotificationType.INVITE_RESPONSE,
+                "COLLABORATION_INVITE",
+                invite.getId());
     }
 }

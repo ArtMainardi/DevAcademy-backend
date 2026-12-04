@@ -10,6 +10,7 @@ public record CorrectionHistoryResponseDTO(
         CorrectionStatus previousStatus,
         CorrectionStatus newStatus,
         Long actorId,
+        String actorName,
         LocalDateTime changedAt,
         String note
 ) {}
