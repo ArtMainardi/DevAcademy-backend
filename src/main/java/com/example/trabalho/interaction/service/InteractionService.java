@@ -1,3 +1,4 @@
+
 package com.example.trabalho.interaction.service;
 
 import com.example.trabalho.content.model.Content;
@@ -12,12 +13,10 @@ import com.example.trabalho.interaction.repository.LikeRepository;
 import com.example.trabalho.notification.service.NotificationService;
 import com.example.trabalho.user.model.User;
 import com.example.trabalho.user.repository.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import jakarta.persistence.EntityNotFoundException;
 
 import java.util.List;
 
@@ -32,18 +31,22 @@ public class InteractionService {
     private final ContentRatingRepository contentRatingRepository;
     private final NotificationService notificationService;
 
-    // =========================
+    // =====================================================
     // CURTIDAS
-    // =========================
+    // =====================================================
 
     // Curtir documento
     @Transactional
     public Like likeDocument(Long userId, Long contentId) {
+
         User user = findUser(userId);
         Content content = findContent(contentId);
 
-        if (likeRepository.existsByUser_IdAndContent_Id(userId, contentId)) {
-            throw new IllegalStateException("Você já curtiu este documento.");
+        if (likeRepository.existsByUser_IdAndContent_Id(
+                userId, contentId)) {
+            throw new IllegalStateException(
+                    "Você já curtiu este documento."
+            );
         }
 
         Like like = Like.builder()
@@ -65,18 +68,27 @@ public class InteractionService {
     // Remover curtida
     @Transactional
     public void unlikeDocument(Long userId, Long contentId) {
-        if (!likeRepository.existsByUser_IdAndContent_Id(userId, contentId)) {
-            throw new EntityNotFoundException("Curtida não encontrada.");
+
+        if (!likeRepository.existsByUser_IdAndContent_Id(
+                userId, contentId)) {
+            throw new EntityNotFoundException(
+                    "Curtida não encontrada."
+            );
         }
 
-        likeRepository.deleteByUser_IdAndContent_Id(userId, contentId);
+        likeRepository.deleteByUser_IdAndContent_Id(
+                userId, contentId
+        );
     }
 
     // Consultar quantidade de curtidas
     @Transactional(readOnly = true)
     public long countLikes(Long contentId) {
+
         if (!contentRepository.existsById(contentId)) {
-            throw new EntityNotFoundException("Documento não encontrado.");
+            throw new EntityNotFoundException(
+                    "Documento não encontrado."
+            );
         }
 
         return likeRepository.countByContent_Id(contentId);
@@ -85,7 +97,9 @@ public class InteractionService {
     // Verificar se usuário curtiu
     @Transactional(readOnly = true)
     public boolean hasUserLiked(Long userId, Long contentId) {
-        return likeRepository.existsByUser_IdAndContent_Id(userId, contentId);
+        return likeRepository.existsByUser_IdAndContent_Id(
+                userId, contentId
+        );
     }
 
     // =====================================================
@@ -284,16 +298,19 @@ public class InteractionService {
     // =====================================================
     // VALIDAÇÕES E MÉTODOS AUXILIARES
     // =====================================================
+
     private User findUser(Long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Usuário não encontrado."));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Usuário não encontrado."
+                ));
     }
 
     private Content findContent(Long contentId) {
         return contentRepository.findById(contentId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Documento não encontrado."));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Documento não encontrado."
+                ));
     }
 
     private Comment findComment(Long commentId) {

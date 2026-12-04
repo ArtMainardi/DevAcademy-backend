@@ -23,6 +23,10 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
 
+    // =====================================================
+    // CRIAÇÃO DE NOTIFICAÇÕES
+    // =====================================================
+
     // Criar notificação utilizando os dados completos
     @Transactional
     public Notification createNotification(
@@ -82,6 +86,10 @@ public class NotificationService {
         );
     }
 
+    // =====================================================
+    // CONSULTAS
+    // =====================================================
+
     // Consultar notificações do usuário
     @Transactional(readOnly = true)
     public Page<Notification> getUserNotifications(
@@ -103,6 +111,23 @@ public class NotificationService {
                         userId, pageable
                 );
     }
+
+    // Contar notificações não lidas
+    @Transactional(readOnly = true)
+    public long countUnreadNotifications(Long userId) {
+        return notificationRepository
+                .countByRecipientIdAndReadAtIsNull(userId);
+    }
+
+    // Compatibilidade com o nome utilizado na versão anterior
+    @Transactional(readOnly = true)
+    public long countUnread(Long userId) {
+        return countUnreadNotifications(userId);
+    }
+
+    // =====================================================
+    // ATUALIZAÇÃO DO ESTADO DAS NOTIFICAÇÕES
+    // =====================================================
 
     // Marcar notificação como lida
     @Transactional
@@ -140,21 +165,15 @@ public class NotificationService {
         notificationRepository.saveAll(notifications);
     }
 
-    // Contar notificações não lidas
-    @Transactional(readOnly = true)
-    public long countUnreadNotifications(Long userId) {
-        return notificationRepository
-                .countByRecipientIdAndReadAtIsNull(userId);
-    }
-
-    // Compatibilidade com o nome utilizado na versão anterior
-    @Transactional(readOnly = true)
-    public long countUnread(Long userId) {
-        return countUnreadNotifications(userId);
-    }
+    // =====================================================
+    // NOTIFICAÇÕES DE ACONTECIMENTOS DO SISTEMA
+    // =====================================================
 
     // Criar notificação de curtida
-    public Notification notifyLike(User recipient, Long publicationId) {
+    public Notification notifyLike(
+            User recipient,
+            Long publicationId
+    ) {
         return createNotification(
                 recipient,
                 "Nova curtida",
@@ -166,7 +185,10 @@ public class NotificationService {
     }
 
     // Criar notificação de comentário
-    public Notification notifyComment(User recipient, Long publicationId) {
+    public Notification notifyComment(
+            User recipient,
+            Long publicationId
+    ) {
         return createNotification(
                 recipient,
                 "Novo comentário",
@@ -278,6 +300,10 @@ public class NotificationService {
                 invitationId
         );
     }
+
+    // =====================================================
+    // VALIDAÇÕES E MÉTODOS AUXILIARES
+    // =====================================================
 
     // Verificar se a notificação pertence ao usuário
     private Notification getUserNotification(
