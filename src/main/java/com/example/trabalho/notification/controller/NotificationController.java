@@ -1,13 +1,15 @@
+
 package com.example.trabalho.notification.controller;
 
 import com.example.trabalho.notification.dto.NotificationResponseDTO;
 import com.example.trabalho.notification.model.Notification;
+import com.example.trabalho.notification.model.NotificationMapper;
 import com.example.trabalho.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -15,41 +17,67 @@ import java.util.List;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final NotificationMapper notificationMapper;
 
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<NotificationResponseDTO>> getUserNotifications(@PathVariable Long userId) {
-        List<NotificationResponseDTO> list = notificationService.getUserNotifications(userId)
-                .stream()
-                .map(this::toDTO)
-                .toList();
-        return ResponseEntity.ok(list);
+    // Consultar todas as notificações do usuário
+    @GetMapping("/{userId}")
+    public ResponseEntity<Page<NotificationResponseDTO>> getUserNotifications(
+            @PathVariable Long userId,
+            Pageable pageable
+    ) {
+        Page<NotificationResponseDTO> notifications =
+                notificationService.getUserNotifications(userId, pageable)
+                        .map(notificationMapper::toDTO);
+
+        return ResponseEntity.ok(notifications);
     }
 
-    @GetMapping("/user/{userId}/unread-count")
-    public ResponseEntity<Long> getUnreadCount(@PathVariable Long userId) {
-        long count = notificationService.countUnread(userId);
+    // Consultar notificações não lidas
+    @GetMapping("/{userId}/unread")
+    public ResponseEntity<Page<NotificationResponseDTO>> getUnreadNotifications(
+            @PathVariable Long userId,
+            Pageable pageable
+    ) {
+        Page<NotificationResponseDTO> notifications =
+                notificationService.getUnreadNotifications(userId, pageable)
+                        .map(notificationMapper::toDTO);
+
+        return ResponseEntity.ok(notifications);
+    }
+
+    // Consultar quantidade de notificações não lidas
+    @GetMapping("/{userId}/unread/count")
+    public ResponseEntity<Long> countUnreadNotifications(
+            @PathVariable Long userId
+    ) {
+        long count = notificationService.countUnreadNotifications(userId);
+
         return ResponseEntity.ok(count);
     }
 
-    @PatchMapping("/{notificationId}/read")
-    public ResponseEntity<NotificationResponseDTO> markAsRead(@PathVariable Long notificationId) {
-        return ResponseEntity.ok(toDTO(notificationService.markAsRead(notificationId)));
+    // Marcar notificação como lida
+    @PatchMapping("/{userId}/{notificationId}/read")
+    public ResponseEntity<NotificationResponseDTO> markAsRead(
+            @PathVariable Long userId,
+            @PathVariable Long notificationId
+    ) {
+        Notification notification = notificationService.markAsRead(
+                notificationId, userId
+        );
+
+        return ResponseEntity.ok(notificationMapper.toDTO(notification));
     }
 
-    @PatchMapping("/user/{userId}/read-all")
-    public ResponseEntity<Void> markAllAsRead(@PathVariable Long userId) {
-        notificationService.markAllAsRead(userId);
-        return ResponseEntity.noContent().build();
-    }
+    // Marcar notificação como não lida
+    @PatchMapping("/{userId}/{notificationId}/unread")
+    public ResponseEntity<NotificationResponseDTO> markAsUnread(
+            @PathVariable Long userId,
+            @PathVariable Long notificationId
+    ) {
+        Notification notification = notificationService.markAsUnread(
+                notificationId, userId
+        );
 
-    private NotificationResponseDTO toDTO(Notification n) {
-        return NotificationResponseDTO.builder()
-                .id(n.getId())
-                .recipientId(n.getRecipient().getId())
-                .type(n.getType())
-                .message(n.getMessage())
-                .read(n.getRead())
-                .createdAt(n.getCreatedAt())
-                .build();
+        return ResponseEntity.ok(notificationMapper.toDTO(notification));
     }
 }
